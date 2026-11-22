@@ -1,0 +1,159 @@
+/* Vereinsplattform – Kirmesrot als Band, Tinte, Schiefer, Goldgelb. Archivo + Inter. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #121316);
+  --panel: light-dark(#f4f5f7, #1b1d22);
+  --line: light-dark(#e1e3e8, #2c2f36);
+  --ink: light-dark(#15171c, #eceef2);
+  --mute: light-dark(#5b6170, #9aa1ae);
+  --red: light-dark(#c8102e, #e2364f);
+  --slate: light-dark(#3d4b5e, #8fa3bd);
+  --gold: #f2b705;
+  --pos: light-dark(#1d6b3e, #5fc98a);
+  --neg: light-dark(#b3261e, #ff7b72);
+}
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3 { font-family: Archivo, Inter, sans-serif; line-height: 1.1; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(20px, 2.6vw, 28px); font-weight: 800 }
+h2 { font-size: 22px; font-weight: 800 }
+h3 { font-size: 16px; font-weight: 600 }
+a { color: inherit }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) }
+
+/* Kopfband */
+header.band { background: var(--red); color: #fff }
+.top { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 10px }
+.top small { display: block; opacity: .85; font-size: 13px }
+.wer { display: flex; align-items: center; gap: 10px; font-size: 14px; flex-wrap: wrap }
+.wer button { background: rgba(255, 255, 255, .15); color: #fff; border-color: rgba(255, 255, 255, .35) }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto }
+nav.tabs a { flex: none; color: #fff; text-decoration: none; padding: 12px 14px; border-radius: 8px 8px 0 0; font-weight: 600; font-size: 15px; opacity: .9 }
+nav.tabs a.active { background: var(--bg); color: var(--ink); opacity: 1 }
+main { padding: 24px 0 56px }
+
+/* Formularelemente */
+input, select, textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; min-height: 44px; width: 100% }
+textarea { min-height: 80px }
+input[type=checkbox] { width: auto; min-height: 0 }
+button { font: inherit; font-weight: 600; font-size: 15px; min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; white-space: nowrap }
+a.knopf { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); font-weight: 600; text-decoration: none }
+a.knopf.pri, button.pri { background: var(--red); border-color: var(--red); color: #fff }
+button.sm { min-height: 36px; padding: 4px 10px; font-size: 14px }
+button.link { border: 0; background: none; padding: 0; min-height: 0; text-decoration: underline; font-weight: 500 }
+button:disabled { opacity: .45; cursor: not-allowed }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+.feld { display: block; font-size: 13px; color: var(--mute) }
+.feld > span { display: block; margin-bottom: 4px }
+.feld.breit { grid-column: 1 / -1 }
+.formular { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); align-items: end }
+.zeile { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.rechts { justify-content: flex-end }
+.filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px }
+.filter > .feld { flex: 1 1 160px; max-width: 280px }
+
+/* Seitenkopf */
+.kopf { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px }
+.aktionen { display: flex; gap: 8px; flex-wrap: wrap }
+.note { font-size: 13px; color: var(--mute); margin: 4px 0 0 }
+
+/* Karten & Kennzahlen */
+.grid { display: grid; gap: 16px }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)) }
+.kpi { background: var(--panel); border-radius: 12px; padding: 14px 16px }
+.kpi b { display: block; font: 800 clamp(22px, 3vw, 28px)/1.15 Archivo, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums }
+.kpi span { font-size: 13px; color: var(--mute) }
+.zwei { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) }
+@media (max-width: 860px) { .zwei { grid-template-columns: minmax(0, 1fr) } }
+.karte { border: 1px solid var(--line); border-radius: 12px; padding: 16px }
+.karte h3 { margin-bottom: 8px }
+.fig { position: relative; min-height: 300px }
+.fig > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.legende { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--mute) }
+.legende i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px }
+
+/* Listen & Tabellen */
+.todo { list-style: none; margin: 0; padding: 0 }
+.todo li { padding: 10px 0; border-bottom: 1px solid var(--line) }
+.todo li:last-child { border: 0 }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th { text-align: left; font-weight: 600; color: var(--mute); font-size: 13px; border-bottom: 2px solid var(--line); padding: 8px 6px }
+td { border-bottom: 1px solid var(--line); padding: 9px 6px; vertical-align: top }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+tr.aus td { color: var(--mute); text-decoration: line-through }
+tr.klick { cursor: pointer }
+tr.klick:hover td, tr.gewaehlt td { background: var(--panel) }
+.pos { color: var(--pos) }
+.neg { color: var(--neg) }
+.scroll { overflow-x: auto }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--panel); white-space: nowrap }
+.pill.gelb { background: light-dark(#fff3cd, #3d3210) }
+.pill.blau { background: light-dark(#dde7f5, #1d2b40) }
+.pill.gruen { background: light-dark(#dff2e6, #173022) }
+.pill.rot { background: light-dark(#fbe0de, #3b1a18) }
+.leer { padding: 28px; text-align: center; color: var(--mute) }
+.meter { height: 10px; border-radius: 5px; background: var(--panel); overflow: hidden }
+.meter i { display: block; height: 100% }
+.segment { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px }
+.segment button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.lock { font-size: 12px; color: var(--mute); white-space: nowrap }
+
+/* Veranstaltungs-Karten */
+.evs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px }
+.evc { flex: none; display: grid; gap: 2px; text-align: left; min-width: 170px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 2px solid transparent; white-space: normal }
+.evc span { font-size: 13px; color: var(--mute); font-weight: 600 }
+.evc b { font: 800 20px/1.1 Archivo, sans-serif; white-space: nowrap }
+.evc small { font-size: 12px; color: var(--mute); font-weight: 400 }
+.evc[aria-pressed=true] { border-color: var(--red); background: var(--bg) }
+
+/* Beleg-Upload */
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; background: var(--panel) }
+.drop img { max-height: 160px; max-width: 100%; border-radius: 8px; margin-top: 10px }
+
+/* Dialog */
+dialog { border: 0; border-radius: 14px; padding: 20px; max-width: min(560px, 94vw); width: 100%; background: var(--bg); color: var(--ink) }
+dialog.breit { max-width: min(860px, 96vw) }
+dialog::backdrop { background: rgba(0, 0, 0, .45) }
+.dkopf { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px }
+.x { min-height: 36px; width: 36px; padding: 0; font-size: 22px; line-height: 1; border: 0 }
+.fehlertext { color: var(--neg); font-size: 14px; margin: 8px 0 0 }
+
+/* Meldung */
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 10 }
+.toast.on { opacity: 1 }
+.toast.err { background: var(--neg); color: #fff }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none } }
+
+/* Anmeldung */
+.anmeldung { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(var(--red) 0 38%, var(--bg) 38%) }
+.anmeldung .karte { background: var(--bg); width: min(420px, 100%); padding: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, .15) }
+.anmeldung form { display: grid; gap: 14px; margin-top: 18px }
+
+/* Vorjahres-Raster */
+.raster input { min-height: 36px; padding: 4px 8px; text-align: right; font-variant-numeric: tabular-nums }
+.raster td { padding: 4px 6px; vertical-align: middle }
+.raster th { white-space: nowrap }
+
+/* Schmale Bildschirme: Tabellen stapeln */
+@media (max-width: 600px) {
+  table { font-size: 13px }
+  .stack thead { display: none }
+  .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line) }
+  .stack td { display: flow-root; border: 0; padding: 3px 0; padding-inline-start: 8em; text-align: start }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; white-space: normal; color: var(--mute) }
+  .stack td:empty { display: none }
+  .stack td.n { text-align: start }
+}
+
+/* Druck (Kassenbericht) */
+@media print {
+  header.band, .aktionen, .filter, .segment, .evs, button, .toast, .nodruck { display: none !important }
+  body { background: #fff; color: #000 }
+  main { padding: 0 }
+  .karte { border: 0; padding: 0; break-inside: avoid }
+  .zwei { grid-template-columns: 1fr }
+  .nurdruck { display: block !important }
+}
+.nurdruck { display: none }
