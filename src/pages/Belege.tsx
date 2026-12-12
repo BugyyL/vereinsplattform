@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useApp } from '../lib/kontext';
 import { dateiEndung, dateiOeffnen, q, sb, sha256 } from '../lib/supabase';
+import { FUER_BELEGE, mb, verkleinern } from '../lib/bild';
 import { useLaden } from '../lib/hooks';
 import { centAus, datum, eur, heute } from '../lib/format';
 import type { Beleg, BelegStatus } from '../lib/types';
@@ -108,6 +109,7 @@ export default function Belege() {
 function Hochladen({ fertig }: { fertig: () => void }) {
   const { stamm } = useApp();
   const { ausfuehren, laeuft } = useAktion();
+  const toast = useToast();
   const dateiRef = useRef<HTMLInputElement>(null);
   const [datei, setDatei] = useState<File | null>(null);
   const [vorschau, setVorschau] = useState<string | null>(null);
@@ -126,21 +128,26 @@ function Hochladen({ fertig }: { fertig: () => void }) {
     const betrag = centAus(f.betrag);
     if (!betrag) return setFehler('Bitte einen Betrag größer 0 eingeben');
     if (!datei && !f.eigenbeleg) return setFehler('Bitte ein Foto oder PDF wählen oder „Eigenbeleg“ ankreuzen');
-    if (datei && datei.size > 20 * 1024 * 1024) return setFehler('Die Datei ist größer als 20 MB');
+    let meldung = 'Beleg hochgeladen';
     const ok = await ausfuehren(async () => {
       let pfad: string | null = null, hash: string | null = null;
       if (datei) {
-        pfad = `${f.datum.slice(0, 4)}/${crypto.randomUUID()}.${dateiEndung(datei.name)}`;
-        hash = await sha256(datei);
-        await q(sb.storage.from('belege').upload(pfad, datei, { contentType: datei.type || undefined }));
+        // Fotos werden auf gut lesbare Größe verkleinert; Fingerabdruck und Ablage gelten für die gespeicherte Datei
+        const ablage = await verkleinern(datei, FUER_BELEGE);
+        if (ablage.size > 20 * 1024 * 1024) throw new Error('Die Datei ist größer als 20 MB');
+        if (ablage !== datei) meldung = `Beleg hochgeladen (Foto verkleinert: ${mb(datei.size)} → ${mb(ablage.size)})`;
+        pfad = `${f.datum.slice(0, 4)}/${crypto.randomUUID()}.${dateiEndung(ablage.name)}`;
+        hash = await sha256(ablage);
+        await q(sb.storage.from('belege').upload(pfad, ablage, { contentType: ablage.type || undefined }));
       }
       await q(sb.from('belege').insert({
         datum: f.datum, betrag, partner: f.partner.trim(), zweck: f.zweck.trim() || null,
         veranstaltung_id: f.veranstaltung ? Number(f.veranstaltung) : null,
         eigenbeleg: f.eigenbeleg, datei_pfad: pfad, datei_name: datei?.name ?? null, datei_hash: hash,
       }));
-    }, 'Beleg hochgeladen');
+    });
     if (ok) {
+      toast(meldung);
       setF({ datum: heute(), betrag: '', partner: '', zweck: '', veranstaltung: f.veranstaltung, eigenbeleg: false });
       waehlen(null);
       if (dateiRef.current) dateiRef.current.value = '';
@@ -153,7 +160,7 @@ function Hochladen({ fertig }: { fertig: () => void }) {
       <h3>Beleg hochladen</h3>
       <form onSubmit={senden} className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}>
         <div className="drop">
-          <label className="feld"><span style={{ color: 'var(--ink)', fontSize: 15 }}><b>Foto oder PDF wählen</b><br />Am Handy kannst du direkt fotografieren</span>
+          <label className="feld"><span style={{ color: 'var(--ink)', fontSize: 15 }}><b>Foto oder PDF wählen</b><br />Am Handy kannst du direkt fotografieren. Fotos werden automatisch auf gut lesbare Größe verkleinert.</span>
             <input ref={dateiRef} type="file" accept="image/*,application/pdf" onChange={e => waehlen(e.target.files?.[0] ?? null)} style={{ marginTop: 8 }} />
           </label>
           {vorschau && <img src={vorschau} alt="Vorschau des Belegs" />}

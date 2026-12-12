@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useApp } from '../lib/kontext';
 import { dateiEndung, dateiOeffnen, q, sb } from '../lib/supabase';
 import { useLaden } from '../lib/hooks';
+import { FUER_FOTOS, verkleinern } from '../lib/bild';
 import { centAus, centZuText, csvBetrag, csvHerunterladen, datum, eur, heute } from '../lib/format';
 import type { Ausleihe, Inventar as Artikel } from '../lib/types';
 import { Dialog, Feld, Kopf, Laden, Leer, Pill, useAktion, useToast } from '../components/ui';
@@ -110,8 +111,9 @@ function ArtikelDialog({ artikel, kategorien, schliessen, gespeichert }: { artik
     const ok = await ausfuehren(async () => {
       let foto_pfad = artikel && artikel !== 'neu' ? artikel.foto_pfad : null;
       if (foto) {
-        foto_pfad = `${crypto.randomUUID()}.${dateiEndung(foto.name)}`;
-        await q(sb.storage.from('inventar').upload(foto_pfad, foto, { contentType: foto.type || undefined }));
+        const klein = await verkleinern(foto, FUER_FOTOS);
+        foto_pfad = `${crypto.randomUUID()}.${dateiEndung(klein.name)}`;
+        await q(sb.storage.from('inventar').upload(foto_pfad, klein, { contentType: klein.type || undefined }));
       }
       const werte = {
         name: f.name.trim(), kategorie: f.kategorie.trim(), menge: zahl(f.menge) ?? 0, einheit: f.einheit.trim() || 'Stk',
