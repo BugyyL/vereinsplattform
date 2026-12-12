@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/kontext';
 import { adminNutzer, q, sb } from '../lib/supabase';
 import { summe, useLaden } from '../lib/hooks';
-import { centAus, centZuText, eur, eurKurz } from '../lib/format';
+import { centAus, centZuText, datum, eur, eurKurz } from '../lib/format';
 import { ROLLEN_NAME, type Recht } from '../lib/rechte';
-import type { FinanzZeile, Kategorie, Konto, Profil, Rolle, Veranstaltung } from '../lib/types';
+import type { FinanzZeile, Kategorie, Konto, Profil, Rolle, Sicherungslauf, Veranstaltung } from '../lib/types';
+import { sicherungsWarnungen } from '../lib/sicherung';
 import { Dialog, Feld, Kopf, Laden, Leer, Pill, useAktion } from '../components/ui';
 
 const BEREICHE: { id: string; name: string; recht: Recht }[] = [
@@ -13,12 +15,14 @@ const BEREICHE: { id: string; name: string; recht: Recht }[] = [
   { id: 'veranstaltungen', name: 'Veranstaltungen', recht: 'veranstaltungen' },
   { id: 'konten', name: 'Konten & Kategorien', recht: 'stammdaten' },
   { id: 'lagerorte', name: 'Lagerorte', recht: 'inventar' },
+  { id: 'datensicherung', name: 'Datensicherung', recht: 'datensicherung' },
 ];
 
 export default function Verwaltung() {
   const { darf } = useApp();
   const sichtbar = BEREICHE.filter(b => darf(b.recht));
-  const [bereich, setBereich] = useState(sichtbar[0]?.id);
+  const [param] = useSearchParams();
+  const [bereich, setBereich] = useState(sichtbar.find(b => b.id === param.get('bereich'))?.id ?? sichtbar[0]?.id);
   return (
     <>
       <Kopf titel="Verwaltung" />
@@ -30,6 +34,7 @@ export default function Verwaltung() {
       {bereich === 'veranstaltungen' && <Veranstaltungen />}
       {bereich === 'konten' && <KontenKategorien />}
       {bereich === 'lagerorte' && <Lagerorte />}
+      {bereich === 'datensicherung' && <Datensicherung />}
     </>
   );
 }
@@ -396,6 +401,57 @@ function Lagerorte() {
         <tr key={l.id} className={l.aktiv ? '' : 'aus'}><td>{l.name}</td>
           <td className="n"><button className="sm" onClick={async () => { if (await ausfuehren(() => q(sb.from('lagerorte').update({ aktiv: !l.aktiv }).eq('id', l.id)))) await neuLaden(); }}>{l.aktiv ? 'Deaktivieren' : 'Aktivieren'}</button></td></tr>
       ))}</tbody></table>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Datensicherung */
+const ART_NAME: Record<Sicherungslauf['art'], string> = {
+  sicherung: 'Sicherung', wiederherstellungstest: 'Wiederherstellungstest', jahresarchiv: 'Jahresarchiv',
+};
+
+function Datensicherung() {
+  const [art, setArt] = useState<'' | Sicherungslauf['art']>('');
+  const { daten, laedt } = useLaden(async () => {
+    let a = sb.from('sicherungslaeufe').select('*');
+    if (art) a = a.eq('art', art);
+    const [liste, status] = await Promise.all([
+      q<Sicherungslauf[]>(a.order('zeitpunkt', { ascending: false }).limit(200)),
+      q<Sicherungslauf[]>(sb.from('sicherungslaeufe').select('*').order('zeitpunkt', { ascending: false }).limit(1000)),
+    ]);
+    return { liste, status };
+  }, [art]);
+  if (laedt || !daten) return <Laden />;
+  const warnungen = sicherungsWarnungen(daten.status);
+  const zeit = (iso: string) => `${datum(iso)} ${new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+  return (
+    <>
+      <section className="karte" style={{ marginBottom: 14 }}>
+        <h3>Status</h3>
+        {warnungen.length
+          ? <ul className="todo">{warnungen.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          : <p>Alles in Ordnung: aktuelle Sicherung, bestandener Wiederherstellungstest, Jahresarchiv vorhanden.</p>}
+        <p className="note">Nächtliche Sicherung ca. 02:17 Uhr, Wiederherstellungstest am 2. Januar, April, Juli und Oktober, Jahresarchiv am 15. Januar.
+          Die Einträge kommen aus dem privaten Repository <code>vereinsplattform-sicherung</code> und lassen sich nicht ändern oder löschen.</p>
+      </section>
+      <div className="segment" role="group" aria-label="Art">
+        {(['', 'sicherung', 'wiederherstellungstest', 'jahresarchiv'] as const).map(a =>
+          <button key={a} className="sm" aria-pressed={art === a} onClick={() => setArt(a)}>{a ? ART_NAME[a] : 'Alle'}</button>)}
+      </div>
+      {daten.liste.length ? (
+        <table className="stack">
+          <thead><tr><th>Zeitpunkt</th><th>Art</th><th>Ergebnis</th><th>Meldung</th><th></th></tr></thead>
+          <tbody>{daten.liste.map(l => (
+            <tr key={l.id}>
+              <td data-l="Zeitpunkt">{zeit(l.zeitpunkt)}</td>
+              <td data-l="Art">{ART_NAME[l.art]}{l.art === 'jahresarchiv' && l.details?.jahr ? ` ${l.details.jahr}` : ''}</td>
+              <td data-l="Ergebnis">{l.erfolgreich ? <Pill ton="gruen">erfolgreich</Pill> : <Pill ton="rot">fehlgeschlagen</Pill>}</td>
+              <td data-l="Meldung">{l.meldung}</td>
+              <td className="n">{l.lauf_url && <a href={l.lauf_url} target="_blank" rel="noreferrer">Lauf öffnen</a>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      ) : <Leer>Noch keine Einträge. Nach dem ersten Lauf im Sicherungs-Repository erscheinen sie hier.</Leer>}
     </>
   );
 }

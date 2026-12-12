@@ -23,13 +23,16 @@ Zentrales Vereinsprogramm: Belege digitalisieren, buchen, Finanzen über alle Ja
 
 | | Admin | Kassenwart | Vorstand | Kassenprüfer | Helfer |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Finanzen sehen | ✅ | ✅ | ✅ | ✅ | – |
-| Belege hochladen | ✅ | ✅ | ✅ | – | ✅ |
+| Finanzen sehen (inkl. Kontostände, Sicherungsstatus) | ✅ | ✅ | ✅ | ✅ | – |
+| Belege hochladen | ✅ | ✅ | ✅ | – | ✅ (sieht nur eigene) |
+| Inventarliste ansehen | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Dokumente ansehen | ✅ | ✅ | ✅ | ✅ | nur allgemeine |
 | Belege prüfen, buchen, stornieren, festschreiben | ✅ | ✅ | – | – | – |
 | Änderungsprotokoll | ✅ | ✅ | – | ✅ | – |
 | Vorjahre, Konten, Kategorien | ✅ | ✅ | – | – | – |
 | Veranstaltungen, Inventar pflegen | ✅ | ✅ | ✅ | – | – |
 | Dokumente pflegen | ✅ | – | ✅ | – | – |
+| Verwaltung → Datensicherung | ✅ | ✅ | ✅ | – | – |
 | Nutzer verwalten | ✅ | – | – | – | – |
 
 Die Rechte werden **in der Datenbank** durchgesetzt (Row Level Security), nicht nur in der Oberfläche.
@@ -63,7 +66,7 @@ Technisch braucht Supabase eine E-Mail-Adresse; der Benutzername wird intern auf
 4. *Project Settings → API Keys*: `Project URL` und den **Publishable Key** (`sb_publishable_…`, bei älteren Projekten `anon public`) notieren. Den **Secret Key** (`sb_secret_…` bzw. `service_role`) brauchst du nur einmal für Schritt 4 und gibst ihn **nie** weiter.
 
 ### 2. Datenbank einspielen
-**Variante A, im Browser:** *SQL Editor* → Inhalt von `supabase/migrations/20261122100000_grundschema.sql` einfügen → *Run*. Danach dasselbe mit `20261122100100_standarddaten.sql`.
+**Variante A, im Browser:** *SQL Editor* → Inhalt von `supabase/migrations/20261122100000_grundschema.sql` einfügen → *Run*. Danach dasselbe der Reihe nach mit `20261122100100_standarddaten.sql`, `20261122120000_datensicherung.sql` und `20261125100000_helfer_rechte.sql`.
 
 **Variante B, automatisch per GitHub Action:** siehe Schritt 5.
 
@@ -96,8 +99,10 @@ Das Skript gibt ein Startpasswort aus. Alle weiteren Nutzer legst du danach in d
 3. *Verwaltung → Veranstaltungen*: kommende Veranstaltungen anlegen (z. B. Kirmes 2027).
 4. Inventar und Dokumente ab 2026 erfassen.
 
-### Datensicherung
-Der kostenlose Supabase-Tarif enthält **keine** automatischen Backups. Empfehlung für den echten Betrieb: Supabase Pro (tägliche Backups, 7 Tage). Zusätzlich einmal im Jahr: Journal-CSV, Kassenbericht als PDF und alle Belegdateien exportieren und an einem zweiten Ort ablegen. Achtung: Free-Projekte werden nach einer Woche ohne Nutzung pausiert.
+### 7. Datensicherung
+Verschlüsselt, unveränderbar (Object Lock) und regelmäßig getestet – Einzelheiten im **[Datensicherungskonzept](docs/Datensicherungskonzept.md)**.
+Die Skripte und Zeitpläne liegen im separaten **privaten** Repository `vereinsplattform-sicherung` (Einrichtung dort im README).
+Schlüssel erzeugen: `node scripts/schluessel-erzeugen.mjs <ordner>`. Status in der App: *Verwaltung → Datensicherung*.
 
 ---
 
@@ -116,7 +121,7 @@ npx supabase db reset          # spielt alle Migrationen neu ein
 npx supabase status -o env     # zeigt URL und Keys für .env.local
 ```
 
-Tests für Datenbank-Regeln und Rechte (37 Prüfungen):
+Tests für Datenbank-Regeln, Rechte und Sicherungsrolle (46 Prüfungen, `psql` 17 nötig):
 ```
 eval "$(npx supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
 SB_ANON=$ANON_KEY SB_SERVICE=$SERVICE_ROLE_KEY npm run test:db
@@ -131,6 +136,8 @@ src/pages/                  Bereiche der App
 src/components/             Wiederverwendbare Bausteine (Dialoge, Buchungsdialog, Verlaufsgrafik)
 tests/                      Rechte- und Regeltests gegen Supabase
 scripts/erster-admin.mjs    Ersten Admin anlegen
+scripts/schluessel-erzeugen.mjs   Die zwei Schlüssel für die Datensicherung erzeugen
+docs/Datensicherungskonzept.md    Konzept (Teil der Verfahrensdokumentation nach GoBD)
 ```
 
 Neue Datenbank-Änderungen immer als **neue** Datei in `supabase/migrations/` anlegen, nie bestehende ändern.

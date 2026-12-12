@@ -1,5 +1,15 @@
-// Prüft Login per Benutzername, Rollenrechte, Festschreibung, Storno, Belegnummern.
+// Prüft Login per Benutzername, Rollenrechte, Festschreibung, Storno, Belegnummern, Datensicherung.
 import { createClient } from '@supabase/supabase-js';
+import { execFileSync } from 'node:child_process';
+const DB = process.env.SB_DB ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+// SQL als Datenbank-Besitzer (für die Rolle "sicherung", die nur direkt per Postgres arbeitet)
+const psql = (url, befehl) => execFileSync('psql', [url, '-v', 'ON_ERROR_STOP=1', '-Atqc', befehl], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const sql = (befehl) => psql(DB, befehl);
+// Rolle "sicherung" wie in der Anleitung aktivieren und direkt als sie anmelden
+sql(`alter role sicherung with login password 'sicherung-test'`);
+const DB_SICHERUNG = DB.replace(/\/\/[^@]+@/, '//sicherung:sicherung-test@');
+const alsSicherung = (befehl) => psql(DB_SICHERUNG, befehl);
+const sqlFehler = (befehl, teil, f = sql) => { try { f(befehl); } catch (e) { if (teil && !String(e.stderr).includes(teil)) throw new Error('falscher Fehler: ' + e.stderr); return; } throw new Error('kein Fehler'); };
 const URL = process.env.SB_URL ?? 'http://127.0.0.1:54321';
 const ANON = process.env.SB_ANON, SERVICE = process.env.SB_SERVICE;
 const DOMAIN = 'nutzer.vereinsplattform.invalid';
@@ -115,6 +125,40 @@ await t('Beleg-Datei hochladen und lesen', async () => {
   await expectOk(kasse.storage.from('belege').download(pfad));
   const r = await kasse.storage.from('belege').upload(pfad, new Blob(['neu']), { upsert: true }); if (!r.error) throw new Error('überschrieben');
 });
+console.log('Helfer-Rechte');
+await t('Helfer sieht keine Konten und Anfangsbestände', async () => { const r = await expectOk(helfer.from('konten').select('*')); if (r.length) throw new Error('sieht ' + r.length + ' Konten'); });
+await t('Helfer sieht keine Kontostände und Finanzzahlen', async () => {
+  for (const v of ['v_kontostaende', 'v_finanzen', 'jahressummen']) { const r = await expectOk(helfer.from(v).select('*')); if (r.length) throw new Error('sieht ' + v); }
+});
+await t('Helfer sieht die Inventarliste', async () => { const r = await expectOk(helfer.from('inventar').select('name')); if (!r.some(x => x.name === 'Pavillon')) throw new Error('sieht Inventar nicht'); });
+await t('Helfer sieht nur die eigenen Belege', async () => {
+  await expectOk(vorstand.from('belege').insert({ datum: '2026-11-13', betrag: 990, partner: 'Getränkemarkt' }));
+  const r = await expectOk(helfer.from('belege').select('partner')); if (r.some(b => b.partner === 'Getränkemarkt') || !r.some(b => b.partner === 'Baumarkt')) throw new Error(JSON.stringify(r));
+});
+
+console.log('Datensicherung');
+await t('Rolle "sicherung" schreibt ins Sicherungsprotokoll und liest alles', async () => {
+  alsSicherung(`insert into public.sicherungslaeufe (art, erfolgreich, meldung) values ('sicherung', true, 'Test')`);
+  const n = Number(alsSicherung('select count(*) from public.buchungen')); if (n < 3) throw new Error('liest nur ' + n + ' Buchungen');
+  const k = JSON.parse(alsSicherung('select public.sicherung_login_konten()')); if (k.users.length < 5 || !k.users[0].encrypted_password) throw new Error('Login-Export unvollständig');
+});
+await t('Rolle "sicherung" kann nichts ändern oder löschen', async () => {
+  sqlFehler(`update public.buchungen set text = 'x'`, 'permission denied', alsSicherung);
+  sqlFehler(`delete from public.belege`, 'permission denied', alsSicherung);
+  sqlFehler(`insert into public.konten (name, typ) values ('x', 'bank')`, 'permission denied', alsSicherung);
+  sqlFehler(`update public.sicherungslaeufe set erfolgreich = false`, 'permission denied', alsSicherung);
+});
+await t('Sicherungsprotokoll ist unveränderbar', async () => {
+  sqlFehler(`update public.sicherungslaeufe set erfolgreich = false`, 'nicht geändert');
+  sqlFehler(`delete from public.sicherungslaeufe`, 'nicht geändert');
+});
+await t('Finanzrollen lesen das Sicherungsprotokoll, Helfer nicht, niemand schreibt', async () => {
+  for (const c of [kasse, vorstand, pruefer2]) { const r = await expectOk(c.from('sicherungslaeufe').select('*')); if (!r.length) throw new Error('sieht nichts'); }
+  const h = await expectOk(helfer.from('sicherungslaeufe').select('*')); if (h.length) throw new Error('Helfer sieht Protokoll');
+  await expectErr(admin.from('sicherungslaeufe').insert({ art: 'sicherung', erfolgreich: true }));
+});
+await t('Login-Export ist für angemeldete Nutzer gesperrt', async () => expectErr(admin.rpc('sicherung_login_konten')));
+
 await t('Anonym sieht nichts', async () => { const anon = createClient(URL, ANON); const r = await anon.from('konten').select('*'); if (r.data?.length) throw new Error('anon sieht Konten'); });
 
 console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);

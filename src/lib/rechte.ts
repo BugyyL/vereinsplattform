@@ -14,6 +14,7 @@ const RECHTE = {
   vorjahre:        ['admin', 'kassenwart'],
   inventar:        ['admin', 'kassenwart', 'vorstand'],
   dokumente:       ['admin', 'vorstand'],
+  datensicherung:  ['admin', 'kassenwart', 'vorstand'],
   nutzer:          ['admin'],
 } satisfies Record<string, Rolle[]>;
 

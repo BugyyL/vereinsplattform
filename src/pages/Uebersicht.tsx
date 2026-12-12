@@ -3,7 +3,8 @@ import { useApp } from '../lib/kontext';
 import { q, sb } from '../lib/supabase';
 import { useLaden, summe } from '../lib/hooks';
 import { datum, eur, eurKurz, heute, tageBis } from '../lib/format';
-import type { Ausleihe, Beleg, Buchung, Dokument, FinanzZeile, Inventar, Kontostand } from '../lib/types';
+import type { Ausleihe, Beleg, Buchung, Dokument, FinanzZeile, Inventar, Kontostand, Sicherungslauf } from '../lib/types';
+import { ladeSicherungsstatus, sicherungsWarnungen } from '../lib/sicherung';
 import Verlauf from '../components/Verlauf';
 import { Kopf, Laden } from '../components/ui';
 
@@ -13,7 +14,7 @@ export default function Uebersicht() {
   const jetzt = Number(heute().slice(0, 4));
 
   const { daten, laedt } = useLaden(async () => {
-    const [finanzen, staende, belege, ohneBeleg, doks, inv, aus] = await Promise.all([
+    const [finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe] = await Promise.all([
       fin ? q<FinanzZeile[]>(sb.from('v_finanzen').select('*')) : Promise.resolve([]),
       fin ? q<Kontostand[]>(sb.from('v_kontostaende').select('*')) : Promise.resolve([]),
       q<Beleg[]>(sb.from('belege').select('id,status,hochgeladen_von,partner,ablehnungsgrund').in('status', ['hochgeladen', 'geprueft', 'abgelehnt'])),
@@ -21,12 +22,17 @@ export default function Uebersicht() {
       q<Dokument[]>(sb.from('dokumente').select('id,titel,gueltig_bis').not('gueltig_bis', 'is', null)),
       q<Inventar[]>(sb.from('inventar').select('id,name,menge,mindestbestand').eq('aktiv', true).not('mindestbestand', 'is', null)),
       q<(Ausleihe & { inventar: { name: string } })[]>(sb.from('ausleihen').select('*, inventar(name)').is('zurueck_am', null)),
+      fin ? ladeSicherungsstatus((art, nurOk, anzahl, aelteste) => {
+        let a = sb.from('sicherungslaeufe').select('*').eq('art', art);
+        if (nurOk) a = a.eq('erfolgreich', true);
+        return q<Sicherungslauf[]>(a.order('zeitpunkt', { ascending: !!aelteste }).limit(anzahl));
+      }) : Promise.resolve([] as Sicherungslauf[]),
     ]);
-    return { finanzen, staende, belege, ohneBeleg, doks, inv, aus };
+    return { finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe };
   }, [fin]);
 
   if (laedt || !daten) return <Laden />;
-  const { finanzen, staende, belege, ohneBeleg, doks, inv, aus } = daten;
+  const { finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe } = daten;
 
   // Jahreswerte seit Gründung
   const jahre = [...new Set(finanzen.map(f => f.jahr))].sort();
@@ -43,6 +49,7 @@ export default function Uebersicht() {
   const meineAbgelehnt = belege.filter(b => b.status === 'abgelehnt' && b.hochgeladen_von === profil?.id);
 
   const aufgaben: { text: string; link: string }[] = [];
+  if (fin) sicherungsWarnungen(laeufe).forEach(text => aufgaben.push({ text, link: darf('datensicherung') ? '/verwaltung?bereich=datensicherung' : '/' }));
   if (darf('belegPruefen')) {
     const h = offen.filter(b => b.status === 'hochgeladen').length, g = offen.filter(b => b.status === 'geprueft').length;
     if (h) aufgaben.push({ text: `${h} Beleg${h > 1 ? 'e' : ''} warten auf Prüfung`, link: '/belege' });

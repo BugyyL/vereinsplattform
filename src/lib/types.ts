@@ -38,3 +38,7 @@ export interface Dokument {
   sichtbarkeit: 'alle' | 'vorstand'; datei_pfad: string | null; datei_name: string | null; hochgeladen_am: string;
 }
 export interface Protokolleintrag { id: number; zeitpunkt: string; nutzer_id: string | null; tabelle: string; datensatz: string | null; aktion: string; alt: Record<string, unknown> | null; neu: Record<string, unknown> | null }
+export interface Sicherungslauf {
+  id: number; art: 'sicherung' | 'wiederherstellungstest' | 'jahresarchiv'; zeitpunkt: string; erfolgreich: boolean;
+  meldung: string | null; details: Record<string, unknown> | null; lauf_url: string | null;
+}
