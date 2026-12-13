@@ -11,6 +11,7 @@ Zentrales Vereinsprogramm: Belege digitalisieren, buchen, Finanzen über alle Ja
 
 | Bereich | Was geht |
 |---|---|
+| Budget | Budget je Veranstaltung: noch verfügbar, ausgegeben, vorgemerkt (offene Belege), Ampel; Aufteilung nach Kategorien und Einnahmen-Plan für Vorstand, Kasse und Jugendorga |
 | Übersicht | Kontostände, Ergebnis lfd. Jahr vs. Vorjahr, letzte Kirmes, Verlauf seit Gründung, Aufgabenliste |
 | Belege | Foto/PDF hochladen (auch vom Handy), prüfen, ablehnen mit Grund, buchen → fortlaufende Belegnummer (2026-001 …), Eigenbelege |
 | Buchungen | Einnahmen, Ausgaben, Umbuchungen; Journal, Kassenbuch je Konto, Storno, Festschreiben, Änderungsprotokoll, CSV-Export |
@@ -21,19 +22,22 @@ Zentrales Vereinsprogramm: Belege digitalisieren, buchen, Finanzen über alle Ja
 
 ## Rollen
 
-| | Admin | Kassenwart | Vorstand | Kassenprüfer | Helfer |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Finanzen sehen (inkl. Kontostände, Sicherungsstatus) | ✅ | ✅ | ✅ | ✅ | – |
-| Belege hochladen | ✅ | ✅ | ✅ | – | ✅ (sieht nur eigene) |
-| Inventarliste ansehen | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Dokumente ansehen | ✅ | ✅ | ✅ | ✅ | nur allgemeine |
-| Belege prüfen, buchen, stornieren, festschreiben | ✅ | ✅ | – | – | – |
-| Änderungsprotokoll | ✅ | ✅ | – | ✅ | – |
-| Vorjahre, Konten, Kategorien | ✅ | ✅ | – | – | – |
-| Veranstaltungen, Inventar pflegen | ✅ | ✅ | ✅ | – | – |
-| Dokumente pflegen | ✅ | – | ✅ | – | – |
-| Verwaltung → Datensicherung | ✅ | ✅ | ✅ | – | – |
-| Nutzer verwalten | ✅ | – | – | – | – |
+| | Admin | Kassenwart | Vorstand | Kassenprüfer | Jugendorga | Helfer |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Finanzen sehen (inkl. Kontostände, Sicherungsstatus) | ✅ | ✅ | ✅ | ✅ | – | – |
+| Belege hochladen | ✅ | ✅ | ✅ | – | ✅ (sieht nur eigene) | ✅ (sieht nur eigene) |
+| Inventarliste ansehen | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Dokumente ansehen | ✅ | ✅ | ✅ | ✅ | nur allgemeine | nur allgemeine |
+| Budget: Gesamtstand je Veranstaltung | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Budget: Aufteilung nach Kategorien, Einnahmen-Plan | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| Budget festlegen | ✅ | ✅ | – | – | – | – |
+| Belege prüfen, buchen, stornieren, festschreiben | ✅ | ✅ | – | – | – | – |
+| Änderungsprotokoll | ✅ | ✅ | – | ✅ | – | – |
+| Vorjahre, Konten, Kategorien | ✅ | ✅ | – | – | – | – |
+| Veranstaltungen, Inventar pflegen | ✅ | ✅ | ✅ | – | – | – |
+| Dokumente pflegen | ✅ | – | ✅ | – | – | – |
+| Verwaltung → Datensicherung | ✅ | ✅ | ✅ | – | – | – |
+| Nutzer verwalten | ✅ | – | – | – | – | – |
 
 Die Rechte werden **in der Datenbank** durchgesetzt (Row Level Security), nicht nur in der Oberfläche.
 
@@ -66,7 +70,7 @@ Technisch braucht Supabase eine E-Mail-Adresse; der Benutzername wird intern auf
 4. *Project Settings → API Keys*: `Project URL` und den **Publishable Key** (`sb_publishable_…`, bei älteren Projekten `anon public`) notieren. Den **Secret Key** (`sb_secret_…` bzw. `service_role`) brauchst du nur einmal für Schritt 4 und gibst ihn **nie** weiter.
 
 ### 2. Datenbank einspielen
-**Variante A, im Browser:** *SQL Editor* → Inhalt von `supabase/migrations/20261122100000_grundschema.sql` einfügen → *Run*. Danach dasselbe der Reihe nach mit `20261122100100_standarddaten.sql`, `20261122120000_datensicherung.sql` und `20261125100000_helfer_rechte.sql`.
+**Variante A, im Browser:** *SQL Editor* → Inhalt von `supabase/migrations/20261122100000_grundschema.sql` einfügen → *Run*. Danach dasselbe der Reihe nach mit `20261122100100_standarddaten.sql`, `20261122120000_datensicherung.sql`, `20261125100000_helfer_rechte.sql` und `20261213100000_budget.sql`.
 
 **Variante B, automatisch per GitHub Action:** siehe Schritt 5.
 
@@ -121,7 +125,7 @@ npx supabase db reset          # spielt alle Migrationen neu ein
 npx supabase status -o env     # zeigt URL und Keys für .env.local
 ```
 
-Tests für Datenbank-Regeln, Rechte und Sicherungsrolle (46 Prüfungen, `psql` 17 nötig):
+Tests für Datenbank-Regeln, Rechte, Budget und Sicherungsrolle (54 Prüfungen, `psql` 17 nötig):
 ```
 eval "$(npx supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=')"
 SB_ANON=$ANON_KEY SB_SERVICE=$SERVICE_ROLE_KEY npm run test:db

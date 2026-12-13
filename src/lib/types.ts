@@ -1,4 +1,4 @@
-export type Rolle = 'admin' | 'kassenwart' | 'vorstand' | 'kassenpruefer' | 'helfer';
+export type Rolle = 'admin' | 'kassenwart' | 'vorstand' | 'kassenpruefer' | 'jugendorga' | 'helfer';
 
 export interface Profil {
   id: string;
@@ -42,3 +42,9 @@ export interface Sicherungslauf {
   id: number; art: 'sicherung' | 'wiederherstellungstest' | 'jahresarchiv'; zeitpunkt: string; erfolgreich: boolean;
   meldung: string | null; details: Record<string, unknown> | null; lauf_url: string | null;
 }
+export interface BudgetStand {
+  veranstaltung_id: number; name: string; von: string | null; bis: string | null; aktiv: boolean;
+  budget: number; ausgegeben: number; vorgemerkt: number; verfuegbar: number;
+  einnahmen_plan: number | null; einnahmen_ist: number | null;
+}
+export interface BudgetZeile { kategorie_id: number; nummer: string | null; kategorie: string; art: 'E' | 'A'; budget: number; ist: number; notiz: string | null }

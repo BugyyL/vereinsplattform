@@ -4,7 +4,7 @@ import type { Rolle } from './types';
 // Maßgeblich bleibt immer die Datenbank.
 const RECHTE = {
   finanzenSehen:   ['admin', 'kassenwart', 'vorstand', 'kassenpruefer'],
-  belegHochladen:  ['admin', 'kassenwart', 'vorstand', 'helfer'],
+  belegHochladen:  ['admin', 'kassenwart', 'vorstand', 'jugendorga', 'helfer'],
   belegPruefen:    ['admin', 'kassenwart'],
   buchen:          ['admin', 'kassenwart'],
   festschreiben:   ['admin', 'kassenwart'],
@@ -15,6 +15,8 @@ const RECHTE = {
   inventar:        ['admin', 'kassenwart', 'vorstand'],
   dokumente:       ['admin', 'vorstand'],
   datensicherung:  ['admin', 'kassenwart', 'vorstand'],
+  budgetDetails:   ['admin', 'kassenwart', 'vorstand', 'kassenpruefer', 'jugendorga'],
+  budgetPflegen:   ['admin', 'kassenwart'],
   nutzer:          ['admin'],
 } satisfies Record<string, Rolle[]>;
 
@@ -26,5 +28,6 @@ export const ROLLEN_NAME: Record<Rolle, string> = {
   kassenwart: 'Kassenwart',
   vorstand: 'Vorstand',
   kassenpruefer: 'Kassenprüfer',
+  jugendorga: 'Jugendorga',
   helfer: 'Helfer',
 };

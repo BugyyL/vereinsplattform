@@ -9,7 +9,7 @@
 // Bewusst ohne externe Bibliotheken: nur Aufrufe der Supabase-Schnittstellen.
 
 const LOGIN_DOMAIN = Deno.env.get("LOGIN_DOMAIN") ?? "nutzer.vereinsplattform.invalid";
-const ROLLEN = ["admin", "kassenwart", "vorstand", "kassenpruefer", "helfer"];
+const ROLLEN = ["admin", "kassenwart", "vorstand", "kassenpruefer", "jugendorga", "helfer"];
 const URL = Deno.env.get("SUPABASE_URL")!;
 // Alter Schlüssel (service_role, JWT) oder neuer Secret Key (sb_secret_…)
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||

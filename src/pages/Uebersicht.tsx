@@ -5,6 +5,7 @@ import { useLaden, summe } from '../lib/hooks';
 import { datum, eur, eurKurz, heute, tageBis } from '../lib/format';
 import type { Ausleihe, Beleg, Buchung, Dokument, FinanzZeile, Inventar, Kontostand, Sicherungslauf } from '../lib/types';
 import { ladeSicherungsstatus, sicherungsWarnungen } from '../lib/sicherung';
+import { BudgetKarte, ladeBudgetStand } from './Budget';
 import Verlauf from '../components/Verlauf';
 import { Kopf, Laden } from '../components/ui';
 
@@ -14,7 +15,7 @@ export default function Uebersicht() {
   const jetzt = Number(heute().slice(0, 4));
 
   const { daten, laedt } = useLaden(async () => {
-    const [finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe] = await Promise.all([
+    const [finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe, budgets] = await Promise.all([
       fin ? q<FinanzZeile[]>(sb.from('v_finanzen').select('*')) : Promise.resolve([]),
       fin ? q<Kontostand[]>(sb.from('v_kontostaende').select('*')) : Promise.resolve([]),
       q<Beleg[]>(sb.from('belege').select('id,status,hochgeladen_von,partner,ablehnungsgrund').in('status', ['hochgeladen', 'geprueft', 'abgelehnt'])),
@@ -27,12 +28,14 @@ export default function Uebersicht() {
         if (nurOk) a = a.eq('erfolgreich', true);
         return q<Sicherungslauf[]>(a.order('zeitpunkt', { ascending: !!aelteste }).limit(anzahl));
       }) : Promise.resolve([] as Sicherungslauf[]),
+      ladeBudgetStand().catch(() => []),
     ]);
-    return { finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe };
+    return { finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe, budgets };
   }, [fin]);
 
   if (laedt || !daten) return <Laden />;
-  const { finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe } = daten;
+  const { finanzen, staende, belege, ohneBeleg, doks, inv, aus, laeufe, budgets } = daten;
+  const kommendeBudgets = budgets.filter(b => b.aktiv && (b.bis ?? b.von ?? '9999') >= heute()).slice(0, 3);
 
   // Jahreswerte seit Gründung
   const jahre = [...new Set(finanzen.map(f => f.jahr))].sort();
@@ -77,6 +80,13 @@ export default function Uebersicht() {
             <span>{kirmes ? `Einnahmen ${eurKurz(kirmes.e)} · Ausgaben ${eurKurz(kirmes.a)}` : 'Noch keine Zahlen'}</span></div>
           <div className="kpi"><span>Offene Belege</span><b>{offen.length}</b><span>hochgeladen oder geprüft, noch nicht gebucht</span></div>
         </div>
+      )}
+      {kommendeBudgets.length > 0 && (
+        <section style={{ marginTop: 16 }}>
+          <div className="kopf" style={{ marginBottom: 8 }}><h3 style={{ margin: 0 }}>Budget kommende Veranstaltungen</h3>
+            <div className="aktionen"><Link to="/budget">Alle Budgets</Link></div></div>
+          <div className="grid budgets">{kommendeBudgets.map(b => <BudgetKarte key={b.veranstaltung_id} s={b} />)}</div>
+        </section>
       )}
       <div className={`grid ${fin ? 'zwei' : ''}`} style={{ marginTop: 16 }}>
         {fin && (

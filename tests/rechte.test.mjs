@@ -159,6 +159,51 @@ await t('Finanzrollen lesen das Sicherungsprotokoll, Helfer nicht, niemand schre
 });
 await t('Login-Export ist für angemeldete Nutzer gesperrt', async () => expectErr(admin.rpc('sicherung_login_konten')));
 
+console.log('Budget & Jugendorga');
+const kirmes26 = (await expectOk(kasse.from('veranstaltungen').select('id,typ,jahr'))).find(v => v.typ === 'Kirmes' && v.jahr === 2026).id;
+let jugend;
+await t('Admin legt Nutzer mit Rolle Jugendorga an', async () => {
+  await fn(admin, { aktion: 'anlegen', benutzername: 'jugend1', anzeigename: 'Jugend', rolle: 'jugendorga', passwort: 'Start1234' });
+  jugend = await login('jugend1', 'Start1234');
+});
+await t('Kassenwart legt Budget an (Ausgaben und geplante Einnahmen)', async () => {
+  await expectOk(kasse.from('budgets').insert([{ veranstaltung_id: kirmes26, kategorie_id: kA, betrag: 500000 }, { veranstaltung_id: kirmes26, kategorie_id: kE, betrag: 800000 }]));
+});
+await t('Vorstand, Jugendorga und Helfer dürfen kein Budget anlegen', async () => {
+  for (const c of [vorstand, jugend, helfer]) await expectErr(c.from('budgets').insert({ veranstaltung_id: kirmes26, kategorie_id: kA, betrag: 1 }));
+});
+await t('Ausgegeben zählt gebuchte Ausgaben, vorgemerkt offene Belege', async () => {
+  await expectOk(kasse.from('buchungen').insert({ datum: '2026-11-20', betrag: 120000, art: 'A', konto_id: giro, kategorie_id: kA, veranstaltung_id: kirmes26, text: 'Getränke Vorbestellung' }));
+  await expectOk(helfer.from('belege').insert({ datum: '2026-11-21', betrag: 30000, partner: 'Brauerei', veranstaltung_id: kirmes26 }));
+  const [s] = (await expectOk(kasse.rpc('budget_stand'))).filter(x => x.veranstaltung_id === kirmes26);
+  if (s.budget != 500000 || s.ausgegeben != 120000 || s.vorgemerkt != 30000 || s.verfuegbar != 350000 || s.einnahmen_plan != 800000)
+    throw new Error(JSON.stringify(s));
+});
+await t('Helfer sieht nur Summen, keine Aufteilung und keine Einnahmen', async () => {
+  const [s] = (await expectOk(helfer.rpc('budget_stand'))).filter(x => x.veranstaltung_id === kirmes26);
+  if (!s || s.verfuegbar != 350000 || s.einnahmen_plan !== null) throw new Error(JSON.stringify(s));
+  if ((await expectOk(helfer.from('budgets').select('*'))).length) throw new Error('sieht Budget-Zeilen');
+  if ((await expectOk(helfer.rpc('budget_details', { p_veranstaltung: kirmes26 }))).length) throw new Error('sieht Details');
+});
+await t('Jugendorga sieht die Aufteilung, aber keine Buchungen und Konten', async () => {
+  const d = await expectOk(jugend.rpc('budget_details', { p_veranstaltung: kirmes26 }));
+  const a = d.find(x => x.kategorie_id === kA);
+  if (!a || a.budget != 500000 || a.ist != 120000) throw new Error(JSON.stringify(d));
+  if ((await expectOk(jugend.from('buchungen').select('*'))).length) throw new Error('sieht Buchungen');
+  if ((await expectOk(jugend.from('konten').select('*'))).length) throw new Error('sieht Konten');
+});
+await t('Jugendorga lädt Belege hoch und sieht nur allgemeine Dokumente', async () => {
+  await expectOk(jugend.from('belege').insert({ datum: '2026-11-22', betrag: 4500, partner: 'Deko', veranstaltung_id: kirmes26 }));
+  await expectOk(vorstand.from('dokumente').insert([{ titel: 'Vertrag Band', kategorie: 'Vertrag', sichtbarkeit: 'vorstand' }, { titel: 'Hallenordnung', kategorie: 'Ordnung', sichtbarkeit: 'alle' }]));
+  const titel = (await expectOk(jugend.from('dokumente').select('titel'))).map(x => x.titel);
+  if (titel.includes('Vertrag Band') || !titel.includes('Hallenordnung')) throw new Error(JSON.stringify(titel));
+});
+await t('Budgetänderungen stehen im Änderungsprotokoll', async () => {
+  await expectOk(kasse.from('budgets').update({ betrag: 550000 }).eq('veranstaltung_id', kirmes26).eq('kategorie_id', kA));
+  const p = await expectOk(kasse.from('protokoll').select('aktion').eq('tabelle', 'budgets'));
+  if (!p.some(x => x.aktion === 'UPDATE')) throw new Error(JSON.stringify(p));
+});
+
 await t('Anonym sieht nichts', async () => { const anon = createClient(URL, ANON); const r = await anon.from('konten').select('*'); if (r.data?.length) throw new Error('anon sieht Konten'); });
 
 console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);

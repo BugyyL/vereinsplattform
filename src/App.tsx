@@ -8,6 +8,7 @@ import Anmeldung from './pages/Anmeldung';
 import PasswortAendern from './pages/PasswortAendern';
 import Uebersicht from './pages/Uebersicht';
 import Belege from './pages/Belege';
+import Budget from './pages/Budget';
 import Buchungen from './pages/Buchungen';
 import Auswertungen from './pages/Auswertungen';
 import Inventar from './pages/Inventar';
@@ -17,6 +18,7 @@ import Verwaltung from './pages/Verwaltung';
 const BEREICHE: { pfad: string; name: string; recht?: Recht; seite: JSX.Element }[] = [
   { pfad: '/', name: 'Übersicht', seite: <Uebersicht /> },
   { pfad: '/belege', name: 'Belege', seite: <Belege /> },
+  { pfad: '/budget', name: 'Budget', seite: <Budget /> },
   { pfad: '/buchungen', name: 'Buchungen', recht: 'finanzenSehen', seite: <Buchungen /> },
   { pfad: '/auswertungen', name: 'Auswertungen', recht: 'finanzenSehen', seite: <Auswertungen /> },
   { pfad: '/inventar', name: 'Inventar', seite: <Inventar /> },
